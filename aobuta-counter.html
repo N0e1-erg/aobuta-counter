@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="青ブタ">
+<meta name="theme-color" content="#0b1626">
+<title>青ブタカウンター</title>
+<style>
+:root{
+  --bg:#0b1626;--card:#12223a;--card2:#1a2e4b;--line:#29425f;--text:#e8f0fa;--muted:#8ea3bd;
+  --accent:#4fa3ff;--ok:#2fd27a;--ng:#ff5c6c;--blue7:#2f7dff;--white7:#f4f6fa;--promo:#ffcc33;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;font-size:14px}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:20;background:rgba(11,22,38,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--line)}
+.ttl{display:flex;align-items:baseline;gap:8px}
+.ttl h1{margin:0;font-size:17px;letter-spacing:.04em}
+.ttl .tab-name{color:var(--muted);font-size:12px}
+.hstats{display:flex;gap:6px;margin-top:6px}
+.hstat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 6px;text-align:center}
+.hstat small{display:block;color:var(--muted);font-size:10px}
+.hstat b{font-size:16px}
+main{padding:10px 10px 0}
+
+/* tab bar */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);
+  background:rgba(13,26,44,.98);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;padding:9px 0 10px;font-size:12px;color:var(--muted);font-weight:600}
+nav button .ic{display:block;font-size:18px;line-height:1.2}
+nav button.on{color:var(--accent)}
+
+/* common */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.btn{border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:11px 12px;font-size:14px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#06121f}
+.btn.ghost{background:transparent}
+.btn.danger{background:transparent;border-color:#6b2a33;color:var(--ng)}
+.btn.sm{padding:8px 12px;font-size:13px}
+.btn:active,.chip:active,.tog:active,.res:active,.b7:active,.w7:active{transform:scale(.96)}
+.actions{display:grid;gap:8px;margin:4px 0 14px}
+.empty{color:var(--muted);text-align:center;padding:40px 10px;line-height:1.8}
+.note{color:var(--muted);font-size:11px;line-height:1.6;margin:6px 2px 12px}
+
+/* ST tab */
+.setctl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-bottom:10px}
+.setinfo{text-align:center;font-size:13px;color:var(--muted)}
+.setinfo b{font-size:20px;color:var(--text)}
+.set{border-left:4px solid var(--cc)}
+.sethead{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.setno{font-weight:800;font-size:15px}
+.setg{color:var(--muted);font-size:11px}
+.setchara{margin-left:auto;font-size:12px;font-weight:700;color:var(--cc)}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.chip{border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:9px 0;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--c);border-color:var(--c);color:#0a1422}
+.chip.y{background:var(--ct);border-color:var(--cb);color:var(--c)}
+.chip.y.on{background:var(--c);border-color:var(--c);color:#0a1422}
+.res:disabled{opacity:.25;pointer-events:none}
+.lock{font-size:10px;color:var(--muted);margin:4px 0 0 50px}
+.game{margin-top:10px;padding:8px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05)}
+.game.win{border-color:rgba(47,210,122,.55);background:rgba(47,210,122,.07)}
+.game.lose{border-color:rgba(255,92,108,.25)}
+.gno{font-size:11px;font-weight:700;color:var(--muted);margin:0 0 6px 2px}
+.row{display:grid;grid-template-columns:44px 1fr;gap:6px;align-items:center;margin-top:6px}
+.lbl{font-size:10.5px;color:var(--muted);line-height:1.25}
+.tog{border:1px solid var(--line);background:transparent;border-radius:8px;padding:8px 0;font-size:11.5px;font-weight:600;color:var(--muted)}
+.tog.on{background:#7a3cff;border-color:#9b6bff;color:#fff}
+.tog.promo{}
+.tog.promo.on{background:var(--promo);border-color:var(--promo);color:#1d1600}
+.res{border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:7px 0;font-size:17px;font-weight:800;color:var(--muted)}
+.res.r0.on{background:#55657a;border-color:#55657a;color:#fff}
+.res.r1.on{background:var(--ok);border-color:var(--ok);color:#06180e}
+.res.r2.on{background:var(--ng);border-color:var(--ng);color:#fff}
+.bonus{margin-top:4px;padding-top:4px;border-top:1px dashed rgba(47,210,122,.35)}
+.b7,.w7{border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:8px 0;font-size:14px;font-weight:800}
+.b7{color:#7fb0ff}.w7{color:#dfe6ef}
+.b7.on{background:var(--blue7);border-color:var(--blue7);color:#fff}
+.w7.on{background:var(--white7);border-color:#fff;color:#0b1626}
+.medal{display:flex;align-items:center;gap:6px}
+.trigs{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px;min-width:0}   /* 1つでも2つの時と同じ幅 */
+.sel.tsel{font-size:12.5px;padding:9px 12px 9px 5px}
+.trigs.two .sel.tsel{font-size:12.5px;padding:15px 12px 3px 5px}
+.tg{position:absolute;left:5px;top:2px;font-size:9px;color:var(--muted);pointer-events:none;z-index:1}
+.medal input{width:78px;font-size:17px;font-weight:700;padding:7px 8px;border-radius:8px;border:1px solid var(--line);
+  background:#0a1525;color:var(--text);-webkit-user-select:text;user-select:text}
+.medal span{color:var(--muted);font-size:12px}
+.medal .bchara{margin-left:auto;color:var(--text);font-size:11px;background:var(--card2);padding:3px 7px;border-radius:6px}
+
+.ctlcard{padding:8px 10px}
+.ctlcard.high{border-color:#c9a227;box-shadow:0 0 0 1px rgba(255,204,51,.25) inset}
+.stype{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.stype button{border:1px solid var(--line);background:var(--card2);border-radius:9px;padding:9px 0;font-size:14px;font-weight:800;color:var(--muted)}
+.stype button.on.low{background:var(--blue7);border-color:var(--blue7);color:#fff}
+.stype button.on.high{background:linear-gradient(135deg,#ffd24d,#ff9a3d);border-color:#ffd24d;color:#2a1600}
+.stag{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:2px}
+.stag.low{background:rgba(47,125,255,.25);color:#8db8ff}
+.stag.high{background:linear-gradient(135deg,#ffd24d,#ff9a3d);color:#2a1600}
+.tog.rev.on{background:#ff5c8a;border-color:#ff7aa0;color:#fff}
+.tog.gyaku.on{background:#19c3d6;border-color:#4fe0ee;color:#03181b}
+.ftag{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 4px;border-radius:4px;margin-left:3px}
+.ftag.rev{background:#ff5c8a;color:#fff}.ftag.gyaku{background:#19c3d6;color:#03181b}
+.ctl{display:grid;grid-template-columns:58px 52px 1fr 52px;gap:6px;align-items:center;margin-bottom:6px}
+.clbl{font-size:12px;color:var(--muted);font-weight:700}
+.cval{text-align:center;font-size:12px;color:var(--muted)}
+.cval b{font-size:20px;color:var(--text)}
+.ctl .btn{font-size:18px;padding:6px 0}
+.rsum{padding:0;overflow:hidden;border-style:dashed}
+.rsum.open{border-style:solid;padding-bottom:4px}
+.rsum.open .set{margin:0 8px 8px}
+.rhead{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;padding:9px 10px;text-align:left}
+.rno{font-weight:800;font-size:14px}
+.rset{color:var(--muted);font-size:11px}
+.rsumr{margin-left:auto;font-size:11px;color:var(--muted)}
+.rsumr b{color:var(--text);font-size:13px}
+.rmarks{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 9px 28px}
+.mini-copy{margin-left:auto;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:6px;font-size:11px;font-weight:700;padding:3px 8px}
+.mini-copy:active{transform:scale(.95)}
+.rmarks{align-items:center}
+.rm{font-size:11px;font-weight:700;background:var(--card2);border-radius:5px;padding:2px 6px}
+.rm i{font-style:normal;margin-left:3px;padding:0 3px;border-radius:3px;font-size:10px}
+.rm i.b{background:var(--blue7);color:#fff}.rm i.w{background:var(--white7);color:#0b1626}
+.rtitle{font-size:13px;font-weight:800;margin:4px 2px 8px;color:var(--accent)}
+.hround{font-size:12px;font-weight:700;margin:8px 0 2px;padding:4px 6px;background:var(--card2);border-radius:6px;display:flex;align-items:center;gap:4px}
+.hround span:last-child{margin-left:auto;font-weight:400;color:var(--muted);font-size:11px}
+/* 1G/2G 横並び・プルダウン */
+.gpair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.gcol{padding:6px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.gcol.win{border-color:rgba(47,210,122,.6);background:rgba(47,210,122,.08)}
+.gcol.lose{border-color:rgba(255,92,108,.3)}
+.gcol .gno{margin:0 0 4px 2px}
+.gsel{display:grid;grid-template-columns:1fr 50px;gap:4px}
+.sw{position:relative}
+.sw::after{content:'▾';position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
+.sel{-webkit-appearance:none;appearance:none;width:100%;font-family:inherit;font-size:16px;font-weight:700;
+  padding:9px 16px 9px 7px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--muted)}
+.sel.yk.set{background:var(--ct);border-color:var(--c);color:var(--c)}
+.sel.rs{text-align:center;padding:9px 14px 9px 4px;font-size:17px}
+.sel.rs.o{background:var(--ok);border-color:var(--ok);color:#06180e}
+.sel.rs.x{background:rgba(255,92,108,.18);border-color:var(--ng);color:var(--ng)}
+.sel:disabled{opacity:.25}
+.bonus .bh{font-size:11px;font-weight:700;color:var(--ok);margin:2px 0 0 2px}
+/* アプリ内の確認ダイアログ */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px 14px;width:100%;max-width:340px}
+.modal .msg{font-size:15px;line-height:1.6;text-align:center;margin-bottom:14px;white-space:pre-line}
+.modal .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;
+  background:#2a3f5e;color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.cgrid{gap:5px}
+.chip.cn{font-size:12.5px;padding:8px 0;letter-spacing:-.02em}
+.btn.copy{width:100%;margin:0 0 12px;background:transparent;border-color:var(--accent);color:var(--accent);font-size:13px;padding:10px}
+.hbody .btn.copy{margin:6px 0 4px;padding:7px;font-size:12px}
+.toast.long{white-space:normal;width:88%;max-width:360px;border-radius:12px;font-size:12px;line-height:1.5;word-break:break-all}
+.modal textarea{width:100%;height:110px;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#0a1525;color:var(--text);padding:8px;margin-bottom:12px;-webkit-user-select:text;user-select:text}
+tr.sum td{background:rgba(79,163,255,.08);font-weight:700}
+tr.ev td:first-child{color:#c9d6e6}
+tr.od td:first-child{color:#8fb7ff}
+tr.gtap{cursor:pointer}
+tr.gtap td:first-child .arr{display:inline-block;width:14px;font-size:10px;color:var(--muted)}
+tr.gdet > td{padding:2px 0 8px 14px;background:rgba(255,255,255,.02)}
+tr.gdet table{font-size:11.5px}
+tr.gdet th{font-size:10px}
+tr.gdet td{padding:4px 2px}
+.excl{font-size:10px;font-weight:600;color:#c9a227;margin:2px 0 0 14px}
+.exnote{font-size:11px;line-height:1.5;color:var(--muted);background:rgba(201,162,39,.1);border:1px solid rgba(201,162,39,.35);border-radius:8px;padding:6px 8px;margin:0 0 8px}
+.exnote b{color:#e6c04a}
+th.exh,td.exc{color:#e6c04a}
+.btn.newgame{background:linear-gradient(135deg,#2f7dff,#7a3cff);border:0;color:#fff;font-size:15px;padding:13px}
+.arch .hhead{align-items:flex-start}
+.memo{width:100%;font-size:16px;padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:#0a1525;color:var(--text);-webkit-user-select:text;user-select:text}
+.aends{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 10px}
+.aends span{font-size:11px;background:var(--card2);border-radius:6px;padding:4px 7px}
+.aends small{display:block;font-size:10px}
+.arch .hbody .card{background:rgba(255,255,255,.02)}
+nav button{font-size:11px}
+/* 思春期症候群：リプレイ＝青系、ベル＝黄色系、レア役＝紫系 */
+.tog.sy-rep{background:#4f95ff22;border-color:#4f95ff70;color:#7fb0ff}
+.tog.sy-bell{background:#f0cb2422;border-color:#f0cb2470;color:#f0cb24}
+.tog.sy-rare{background:#b07bff22;border-color:#b07bff70;color:#c9a6ff}
+.tog.sy-rep.on{background:#2f7dff;border-color:#4f95ff;color:#fff}
+.tog.sy-bell.on{background:#f0cb24;border-color:#f0cb24;color:#1d1600}
+.tog.sy-rare.on{background:#8a4dff;border-color:#b07bff;color:#fff}
+.tag.sy-rep{background:#2f7dff}.tag.sy-bell{background:#f0cb24;color:#1d1600}.tag.sy-rare{background:#8a4dff}
+/* history */
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sbox{background:var(--card2);border-radius:8px;padding:6px 4px;text-align:center}
+.sbox small{display:block;color:var(--muted);font-size:10px}
+.sbox b{font-size:15px}
+h2{font-size:13px;margin:2px 2px 8px;color:var(--muted);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:var(--muted);font-weight:600;font-size:10.5px;padding:4px 2px;border-bottom:1px solid var(--line);text-align:center}
+td{padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.05);text-align:center;line-height:1.3}
+td:first-child,th:first-child{text-align:left}
+td small{color:var(--muted);font-size:10.5px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.hitem{padding:0;overflow:hidden}
+.hhead{display:flex;align-items:center;gap:8px;padding:10px;width:100%;background:none;border:0;text-align:left}
+.hhead .no{font-weight:800;font-size:15px}
+.hhead .dt{color:var(--muted);font-size:11px}
+.hhead .sum{margin-left:auto;font-size:12px;text-align:right}
+.hhead .sum b{font-size:14px}
+.hhead .arr{color:var(--muted);font-size:12px;width:12px}
+.hbody{border-top:1px solid var(--line);padding:6px 10px 10px}
+.gl{display:grid;grid-template-columns:30px 42px 1fr auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px}
+.gl .gn{color:var(--muted);font-size:10.5px}
+.tag{display:inline-block;font-size:9.5px;padding:1px 4px;border-radius:4px;background:#7a3cff;color:#fff;margin-left:3px}
+.rk{font-weight:800}
+.rk.o{color:var(--ok)}.rk.x{color:var(--ng)}
+.bt{font-size:11px;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:4px}
+.bt.b{background:var(--blue7);color:#fff}.bt.w{background:var(--white7);color:#0b1626}
+.hbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+
+/* ends */
+.erow{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.erow:last-child{border-bottom:0}
+.en{font-size:13px;font-weight:600}
+.eh{font-size:11px;margin-top:2px;color:var(--muted)}
+.eh.l1{color:#a9c7e8}.eh.l2{color:#c3a6ff;font-weight:700}.eh.odd{color:#ff9a3d}.eh.even{color:#3fd277}
+.eh.l3{color:#7fd4ff}.eh.l4{color:#8cf58c}.eh.l5{color:#ffd24d}.eh.l6{color:#ff6b9a;font-weight:800}
+.ec{font-size:20px;font-weight:800;min-width:30px;text-align:right}
+.ep{font-size:10.5px;color:var(--muted);min-width:38px;text-align:right}
+.pm{display:flex;gap:4px}
+.pm button{width:40px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--card2);font-size:18px;font-weight:700}
+.pm button.plus{background:var(--accent);border-color:var(--accent);color:#06121f}
+.best{text-align:center;padding:12px;font-size:13px}
+.best b{font-size:18px;display:block;margin-top:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><h1>青ブタカウンター</h1><span class="tab-name" id="tabName"></span></div>
+  <div class="hstats" id="hstats"></div>
+</header>
+<main id="main"></main>
+<nav id="nav">
+  <button data-a="tab" data-k="st"><span class="ic">🎰</span>ST当選小役</button>
+  <button data-a="tab" data-k="hist"><span class="ic">📋</span>履歴</button>
+  <button data-a="tab" data-k="ends"><span class="ic">🏁</span>終了画面</button>
+  <button data-a="tab" data-k="arch"><span class="ic">🗂️</span>過去履歴</button>
+</nav>
+
+<script>
+'use strict';
+const KEY = 'aobuta-counter-v1';
+const DEF_SETS = 4;
+
+const YAKU = [
+  {k:'hz',     n:'ハズレ',   c:'#8a97a8'},
+  {k:'bell',   n:'ベル',     c:'#f0cb24'},
+  {k:'rep',    n:'リプレイ', c:'#4f95ff'},
+  {k:'suika',  n:'スイカ',   c:'#33c766'},
+  {k:'cherry', n:'チェリー', c:'#ff5470'},
+  {k:'chance', n:'チャンス目',c:'#ff9433'},
+  {k:'kansoku',n:'観測目',   c:'#c27bff'},
+];
+const CHARA = [
+  {k:'tomoe', n:'古賀朋絵',   s:'朋絵',  c:'#3fd277'},   // 緑系
+  {k:'nodoka',n:'豊浜のどか', s:'のどか',c:'#f2d03a'},   // 黄色系
+  {k:'rio',   n:'双葉理央',   s:'理央',  c:'#ff5b5b'},   // 赤系
+  {k:'mai',   n:'桜島麻衣',   s:'麻衣',  c:'#4f95ff'},   // 青系
+  {k:'kaede', n:'梓川かえで', s:'かえで',c:'#ff9a3d'},   // オレンジ系
+  {k:'shoko', n:'牧之原翔子', s:'翔子',  c:'#b07bff'},   // 紫系
+];
+const SYND = [
+  {k:'rep',  n:'リプレイ性能UP', s:'リ'},
+  {k:'bell', n:'ベル性能UP',     s:'ベ'},
+  {k:'rare', n:'レア役性能UP',   s:'レ'},
+];
+// Which 思春期症候群 effect applies to which 小役 (used for the history stats)
+const SYND_FOR = {rep:'rep', bell:'bell', suika:'rare', cherry:'rare', chance:'rare', kansoku:'rare'};
+const RES = ['○','×','-'];
+const ENDS = [
+  {k:'sakuta', n:'梓川咲太（デフォルト）',      h:'示唆なし',      lv:0},
+  {k:'tomoe',  n:'古賀朋絵',                    h:'偶数示唆',        lv:0, c:'even'},
+  {k:'nodoka', n:'豊浜のどか',                  h:'奇数示唆',        lv:0, c:'odd'},
+  {k:'rio',    n:'双葉理央',                    h:'高設定示唆(弱)',  lv:1},
+  {k:'mai',    n:'桜島麻衣（通常）',            h:'高設定示唆(強)',  lv:2},
+  {k:'kaede',  n:'梓川かえで・吉スタンプ',      h:'設定3以上濃厚', lv:3},
+  {k:'shoko',  n:'牧之原翔子・良スタンプ',      h:'設定4以上濃厚', lv:4},
+  {k:'bunny',  n:'桜島麻衣（バニー）・優スタンプ',h:'設定5以上濃厚', lv:5},
+  {k:'all',    n:'全員集合・極スタンプ',        h:'設定6濃厚',     lv:6},
+];
+const TAB_NAMES = {st:'ST当選小役', hist:'履歴', ends:'終了画面', arch:'過去履歴'};
+
+/* ---------- data ---------- */
+const newSynd = () => ({rep:false, bell:false, rare:false});
+const newG = () => ({yaku:'hz', res:'×', bonus:{type:null, promo:false, medals:'', trig:['hz','hz']}});   // デフォルト：ハズレ・×
+const newSet = () => ({chara:null, g:[newG(), newG()]});
+const newRound = (type = 'low') => ({type, synd:newSynd(), sets:Array.from({length:DEF_SETS}, newSet)});
+const STYPE = {low:'下位ST', high:'上位ST'};
+const stypeTag = t => `<span class="stag ${t}">${t === 'high' ? '上位' : '下位'}</span>`;
+const newST = () => ({no:null, rounds:[newRound()]});
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// 旧形式 {sets:[...]}（SET/Gごとの思春期）→ {rounds:[{synd, sets}]}
+function migrateST(st){
+  if(st.rounds){ st.rounds.forEach(r => { if(!r.type) r.type = 'low'; }); return st; }
+  const synd = newSynd();
+  st.sets.forEach(set => {
+    [set.synd, ...set.g.map(g => g.synd)].forEach(sy => { if(sy) SYND.forEach(x => { if(sy[x.k]) synd[x.k] = true; }); });
+    delete set.synd;
+    set.g.forEach(g => { delete g.synd; delete g.syndTouched; });
+  });
+  st.rounds = [{type:'low', synd, sets:st.sets}];
+  delete st.sets;
+  return st;
+}
+function load(){
+  try{
+    const j = JSON.parse(localStorage.getItem(KEY));
+    if(j && j.cur && Array.isArray(j.history)){
+      migrateST(j.cur); j.history.forEach(migrateST);
+      // 入力中のSTは新しいデフォルト（ハズレ・×）にそろえる
+      j.cur.rounds.forEach(rd => rd.sets.forEach(set => set.g.forEach((g, gi) => {
+        if(!g.yaku) g.yaku = 'hz';
+        if(g.res === '-' && !(gi === 1 && set.g[0].res === '○')) g.res = '×';
+      })));
+      const st = Object.assign({ends:{}, stNo:1, tab:'st', archive:[]}, j);
+      st.archive.forEach(ss => ss.history.forEach(migrateST));
+      return st;
+    }
+  }catch(e){}
+  return {cur:newST(), history:[], ends:{}, stNo:1, tab:'st', archive:[]};
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+let S = load();
+const openHist = new Set();
+const openArch = new Set();
+const escapeHTML = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const openG = new Set();       // 履歴の「G数ごとの当選率」で内訳を開いている行
+const openRounds = new Set();   // 折りたたみを開いている過去の継続
+
+const eff = b => b.promo ? '白7' : (b.type || '青7');
+const medalsOf = b => { const m = parseInt(b.medals, 10); return isNaN(m) ? null : m; };
+const charaOf = k => CHARA.find(c => c.k === k);
+const yakuOf = k => YAKU.find(y => y.k === k);
+const pct = (w, n) => n ? (w / n * 100).toFixed(1) + '%' : '-';
+const gHasData = g => (g.yaku && g.yaku !== 'hz') || g.res === '○';   // デフォルト（ハズレ・×）以外が入力されているか
+const setHasData = s => s.chara || s.g.some(gHasData);
+const roundHasData = r => r.sets.some(setHasData) || SYND.some(x => r.synd[x.k]);
+const stHasData = st => st.rounds.some(roundHasData);
+const active = () => S.cur.rounds[S.cur.rounds.length - 1];
+function sumSets(sets){
+  let bonus = 0, med = 0;
+  sets.forEach(s => s.g.forEach(g => { if(g.res === '○'){ bonus++; med += medalsOf(g.bonus) || 0; } }));
+  return {bonus, med};
+}
+const roundSummary = r => sumSets(r.sets);
+const stSummary = st => sumSets(st.rounds.flatMap(r => r.sets));
+/* コピー用の1行テキスト
+   例）思春期ﾚｱ役:4set:1ﾊｽﾞﾚ-2ﾊｽﾞﾚ,3ｽｲｶ○復活-4ﾊｽﾞﾚ,…/白+500&白+333 */
+const TRIG2 = ['rio', 'kaede'];   // 枚数獲得契機が1G目・2G目の2つあるキャラ
+const trigOf = b => (b.trig && b.trig.length === 2) ? b.trig : ['hz', 'hz'];
+const trigList = (b, chara) => TRIG2.includes(chara) ? trigOf(b) : [trigOf(b)[0]];
+const YAKU_HK  = {hz:'ﾊｽﾞﾚ', bell:'ﾍﾞﾙ', rep:'ﾘﾌﾟ', suika:'ｽｲｶ', cherry:'ﾁｪﾘｰ', chance:'ﾁｬﾝｽ目', kansoku:'観測目'};
+const SYND_HK  = {rep:'ﾘﾌﾟ', bell:'ﾍﾞﾙ', rare:'ﾚｱ役'};
+function roundLine(rd){
+  const sy = SYND.filter(x => rd.synd[x.k]).map(x => SYND_HK[x.k]);
+  const head = (sy.length ? `思春期${sy.join('･')}:` : '') + `${rd.sets.length}set:`;
+  const sets = rd.sets.map((set, si) => set.g.map((g, gi) =>
+    `${si*2+gi+1}${YAKU_HK[g.yaku] || ''}${g.res === '○' ? '○' + (g.bonus.rev ? '復活' : '') + (g.bonus.gyaku ? '逆転' : '') : ''}`).join('-')).join(',');
+  const bonus = [];
+  rd.sets.forEach(set => set.g.forEach(g => {
+    if(g.res !== '○') return;
+    const m = medalsOf(g.bonus);
+    bonus.push((eff(g.bonus) === '白7' ? '白' : '青') + (m !== null ? '+' + m : '')
+      + '(' + (set.chara === 'shoko' ? '翔子:' : '') + trigList(g.bonus, set.chara).map(k => YAKU_HK[k]).join('-') + ')');   // 翔子のみキャラ名を付ける
+  }));
+  return head + sets + '/' + (bonus.length ? bonus.join('&') : 'なし');
+}
+const copyBtn = (r, src = 'cur', no = '', aid = '') =>
+  `<button class="btn copy" data-a="copy" data-src="${src}" data-r="${r}" data-n="${no}" data-aid="${aid}">📋 この継続の結果をコピー</button>`;
+
+const syndTags = sy => SYND.filter(x => sy[x.k]).map(x => `<span class="tag sy-${x.k}">${x.s}</span>`).join('');
+
+/* ---------- stats over saved STs ---------- */
+function stats(list){
+  const y = {}; YAKU.forEach(a => y[a.k] = {n:0,w:0, n0:0,w0:0, n1:0,w1:0});
+  const ch = {}; CHARA.forEach(c => ch[c.k] = {n:0,b7:0,w7:0,promo:0,med:0,medN:0});
+  let bonus=0,b7=0,w7=0,promo=0,rev=0,gyaku=0,med=0,medN=0,rounds=0,high=0;
+  const newRate = () => ({n:0, w:0, d:0, y:{}});   // n:○×の回数 w:当選 d:「-」の回数 y:小役ごと
+  const addRate = (r, g, win) => {
+    const k = g.yaku || 'hz', x = r.y[k] = r.y[k] || {n:0, w:0, d:0};
+    if(g.res === '-'){ r.d++; x.d++; return; }      // 1G目当選後の2G目：当落なし（-）として小役だけ記録
+    r.n++; r.w += win; x.n++; x.w += win;
+  };
+  const byG = [];                                  // G数（継続内の通しG）ごと
+  const odd = newRate(), even = newRate();         // 奇数G（SETの1G目）／偶数G（SETの2G目）
+  const byPrior = [0,1,2,3].map(() => ({n:0,w:0}));   // 同じ継続内で何回当選した後か（3＝3回以上）
+  list.forEach(st => st.rounds.forEach(rd => {
+    rounds++; if(rd.type === 'high') high++;
+    let prior = 0;
+    rd.sets.forEach((set, si) => set.g.forEach((g, gi) => {
+      {
+        const win = g.res === '○' ? 1 : 0, n = si*2 + gi;
+        addRate(byG[n] = byG[n] || newRate(), g, win);
+        addRate(gi === 0 ? odd : even, g, win);
+      }
+      if(g.res !== '-'){
+        const win = g.res === '○' ? 1 : 0;
+        const pr = byPrior[Math.min(prior, 3)]; pr.n++; pr.w += win;
+        prior += win;
+      }
+      if(g.yaku && g.res !== '-'){
+        const r = y[g.yaku], win = g.res === '○' ? 1 : 0;
+        r.n++; r.w += win;
+        const sk = SYND_FOR[g.yaku];
+        if(sk && rd.synd[sk]){ r.n1++; r.w1 += win; } else { r.n0++; r.w0 += win; }
+      }
+      if(g.res === '○'){
+        bonus++;
+        const t = eff(g.bonus), m = medalsOf(g.bonus);
+        t === '白7' ? w7++ : b7++;
+        if(g.bonus.promo) promo++;
+        if(g.bonus.rev) rev++;
+        if(g.bonus.gyaku) gyaku++;
+        if(m !== null){ med += m; medN++; }
+        if(set.chara){
+          const c = ch[set.chara]; c.n++;
+          t === '白7' ? c.w7++ : c.b7++;
+          if(g.bonus.promo) c.promo++;
+          if(m !== null){ c.med += m; c.medN++; }
+        }
+      }
+    }));
+  }));
+  return {y, ch, bonus, b7, w7, promo, rev, gyaku, med, medN, rounds, high, byG, odd, even, byPrior, n:list.length};
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.k === S.tab));
+  document.getElementById('tabName').textContent = TAB_NAMES[S.tab];
+  renderHeader();
+  const m = document.getElementById('main');
+  m.innerHTML = S.tab === 'st' ? renderST() : S.tab === 'hist' ? renderHist() : S.tab === 'arch' ? renderArch() : renderEnds();
+}
+function renderHeader(){
+  const el = document.getElementById('hstats');
+  const box = (l, v) => `<div class="hstat"><small>${l}</small><b>${v}</b></div>`;
+  if(S.tab === 'st'){
+    const s = stSummary(S.cur);
+    el.innerHTML = box('ST', '#' + (S.cur.no || S.stNo)) + box('継続', S.cur.rounds.length + '回目')
+                 + box('ボーナス', s.bonus + '回') + box('獲得', s.med + '枚');
+  }else if(S.tab === 'hist'){
+    const t = stats(S.history);
+    el.innerHTML = box('ST回数', t.n) + box('継続合計', t.rounds) + box('ボーナス', t.bonus) + box('総獲得', t.med + '枚');
+  }else if(S.tab === 'arch'){
+    const A = S.archive || [];
+    el.innerHTML = box('保存ゲーム数', A.length);
+  }else{
+    const tot = ENDS.reduce((a, e) => a + (S.ends[e.k] || 0), 0);
+    el.innerHTML = box('終了画面 合計', tot + '回');
+  }
+}
+
+function renderST(){
+  const st = S.cur, ar = active(), ri = st.rounds.length - 1;
+  let h = `<div class="card ctlcard ${ar.type}">
+    <div class="stype">` +
+      Object.keys(STYPE).map(t => `<button class="${t} ${ar.type===t?'on':''}" data-a="stype" data-k="${t}">${STYPE[t]}</button>`).join('') +
+    `</div>
+    <div class="ctl"><span class="clbl">ST継続</span><button class="btn sm" data-a="roundDel">−</button>
+      <div class="cval"><b>${st.rounds.length}</b> 回目</div><button class="btn sm" data-a="roundAdd">＋</button></div>
+    <div class="ctl"><span class="clbl">SET数</span><button class="btn sm" data-a="setDel">−</button>
+      <div class="cval"><b>${ar.sets.length}</b> SET（${ar.sets.length*2}G）</div><button class="btn sm" data-a="setAdd">＋</button></div>
+    <div class="row"><span class="lbl">思春期<br>症候群</span><div class="grid3">` +
+      SYND.map(x => `<button class="tog sy-${x.k} ${ar.synd[x.k]?'on':''}" data-a="synd" data-k="${x.k}">${x.n}</button>`).join('') +
+    `</div></div></div>`;
+
+  // 過去の継続（折りたたみ）
+  st.rounds.slice(0, -1).forEach((rd, r) => {
+    const s = roundSummary(rd), open = openRounds.has(r);
+    const marks = rd.sets.map(set => {
+      const cc = charaOf(set.chara), win = set.g.find(g => g.res === '○');
+      return `<span class="rm" style="color:${cc ? cc.c : 'var(--muted)'}">${cc ? cc.s : '－'}${win ? `<i class="${eff(win.bonus)==='白7'?'w':'b'}">${eff(win.bonus).charAt(0)}</i>` : ''}</span>`;
+    }).join('');
+    h += `<div class="card rsum ${open?'open':''}"><button class="rhead" data-a="roundToggle" data-r="${r}">
+      <span class="arr">${open ? '▼' : '▶'}</span><span class="rno">継続${r+1}</span>${stypeTag(rd.type)}<span class="rset">${rd.sets.length}SET</span>${syndTags(rd.synd)}
+      <span class="rsumr">ボーナス <b>${s.bonus}</b> / <b>${s.med}</b>枚</span></button>
+      ${open ? '' : `<div class="rmarks">${marks}<button class="mini-copy" data-a="copy" data-src="cur" data-r="${r}">📋 コピー</button></div>`}`;
+    if(open){ rd.sets.forEach((set, si) => h += renderSet(set, r, si)); h += `<div style="padding:0 8px 6px">${copyBtn(r)}</div>`; }
+    h += `</div>`;
+  });
+
+  h += `<div class="rtitle" id="activeRound">継続 ${ri+1}回目 ${stypeTag(ar.type)} ${syndTags(ar.synd)}</div>`;
+  ar.sets.forEach((set, si) => h += renderSet(set, ri, si));
+  h += copyBtn(ri);
+  h += `<div class="actions">
+    <button class="btn primary" data-a="saveST">このSTを履歴に保存して次へ</button>
+    <button class="btn ghost" data-a="clearST">入力をクリア</button></div>
+    <div class="note">・ST継続を＋すると、今の継続は折りたたまれて新しい継続（${DEF_SETS}SET）が始まります。折りたたんだ継続はタップで開いて修正できます。<br>
+    ・下位ST/上位ST・思春期症候群・SET数の設定は、いま入力中の継続に適用されます（新しい継続は前の継続の下位/上位を引き継ぎます）。<br>
+    ・小役・当落はタップでプルダウンから選べます。1G目が○のときは、2G目の当落は入力できません。</div>`;
+  return h;
+}
+function renderSet(set, r, si){
+  const cc = charaOf(set.chara);
+  let h = `<section class="card set" style="--cc:${cc ? cc.c : 'var(--line)'}">
+    <div class="sethead"><span class="setno">SET ${si+1}</span><span class="setg">${si*2+1}〜${si*2+2}G目</span>
+    <span class="setchara">${cc ? cc.n : 'キャラ未選択'}</span></div>
+    <div class="grid3 cgrid">` +
+    CHARA.map(c => `<button class="chip y cn ${set.chara===c.k?'on':''}" style="--c:${c.c};--ct:${c.c}24;--cb:${c.c}66" data-a="chara" data-r="${r}" data-s="${si}" data-k="${c.k}">${c.n}</button>`).join('') +
+    `</div>`;
+  h += `<div class="gpair">` + set.g.map((g, gi) => renderG(g, r, si, gi, set)).join('') + `</div>`;
+  const wi = set.g.findIndex(g => g.res === '○');
+  if(wi >= 0) h += renderBonus(set.g[wi], r, si, wi, set);
+  return h + `</section>`;
+}
+function renderG(g, r, si, gi, set){
+  const d = `data-r="${r}" data-s="${si}" data-g="${gi}"`;
+  const y = yakuOf(g.yaku);
+  const locked = gi === 1 && set.g[0].res === '○';
+  return `<div class="gcol ${g.res==='○'?'win':g.res==='×'?'lose':''}"><div class="gno">${si*2+gi+1}G目</div>
+    <div class="gsel">
+      <div class="sw"><select class="sel yk ${y?'set':''}" ${y?`style="--c:${y.c};--ct:${y.c}2e"`:''} data-i="yaku" ${d}>
+` +
+        YAKU.map(x => `<option value="${x.k}" ${g.yaku===x.k?'selected':''}>${x.n}</option>`).join('') +
+      `</select></div>
+      <div class="sw"><select class="sel rs ${g.res==='○'?'o':g.res==='×'?'x':''}" data-i="res" ${d} ${locked?'disabled':''}>` +
+        RES.map(x => `<option value="${x}" ${g.res===x?'selected':''}>${x}</option>`).join('') +
+      `</select></div>
+    </div></div>`;
+}
+function renderBonus(g, r, si, gi, set){
+  const d = `data-r="${r}" data-s="${si}" data-g="${gi}"`;
+  let h = '';
+    const b = g.bonus, t = eff(b), cc = charaOf(set.chara);
+    h += `<div class="bonus"><div class="bh">○ ${si*2+gi+1}G目で当選</div>
+      <div class="row"><span class="lbl">ボーナス</span><div class="grid3">
+        <button class="b7 ${t==='青7'?'on':''}" data-a="btype" ${d} data-k="青7">青7</button>
+        <button class="w7 ${t==='白7'?'on':''}" data-a="btype" ${d} data-k="白7">白7${b.promo?'<small>(昇格)</small>':''}</button>
+        <span style="text-align:center;font-size:11px;color:${cc ? cc.c : 'var(--muted)'};font-weight:700">${cc ? cc.n : 'キャラ未選択'}</span>
+      </div></div>
+      <div class="row"><span class="lbl">フラグ</span><div class="grid3">
+        <button class="tog promo ${b.promo?'on':''}" data-a="promo" ${d}>昇格 ${b.promo?'ON':'OFF'}</button>
+        <button class="tog rev ${b.rev?'on':''}" data-a="flag" data-k="rev" ${d}>復活演出</button>
+        <button class="tog gyaku ${b.gyaku?'on':''}" data-a="flag" data-k="gyaku" ${d}>逆転演出</button></div></div>
+      <div class="row"><span class="lbl">獲得枚数<br>/契機</span><div class="medal">
+        <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" placeholder="0" value="${b.medals}" data-i="medals" ${d}><span>枚</span>
+        <div class="trigs ${TRIG2.includes(set.chara) ? 'two' : ''}">` +
+        trigList(b, set.chara).map((tk, ti) => { const ty = yakuOf(tk);
+          return `<div class="sw">${TRIG2.includes(set.chara) ? `<span class="tg">${ti+1}G</span>` : ''}<select class="sel yk tsel set" style="--c:${ty.c};--ct:${ty.c}2e" data-i="trig" data-t="${ti}" ${d}>` +
+            YAKU.map(x => `<option value="${x.k}" ${tk===x.k?'selected':''}>${x.n}</option>`).join('') + `</select></div>`;
+        }).join('') +
+        `</div></div></div></div>`;
+  return h;
+}
+
+function renderHist(){
+  const H = S.history;
+  let h = H.length ? statsHTML(H, 'h') + `<h2 style="margin-top:4px">ST一覧（新しい順）</h2>` + stListHTML(H, 'h', null)
+    : `<div class="empty">まだ履歴がありません。<br>「ST当選小役」で入力して<br>「履歴に保存」してください。</div>`;
+  h += `<div class="actions" style="margin-top:16px"><button class="btn newgame" data-a="newGame">🎮 新規ゲーム開始</button></div>
+    <div class="note">今の履歴・終了画面のカウント（入力中のSTも含む）を「過去履歴」タブに保存して、空の状態から始めます。</div>`;
+  return h;
+}
+
+// 集計（kp：開閉状態のキーの接頭辞。履歴と過去履歴で別々に開閉できるように）
+function statsHTML(H, kp){
+  const t = stats(H);
+  const box = (l, v) => `<div class="sbox"><small>${l}</small><b>${v}</b></div>`;
+  let h = `<div class="card"><h2>保存したSTの集計</h2><div class="sgrid">
+    ${box('ST回数', t.n)}${box('継続合計', t.rounds)}${box('平均継続', t.n ? (t.rounds/t.n).toFixed(2) : '-')}${box('ボーナス', t.bonus)}
+    ${box('青7', t.b7)}${box('白7', t.w7)}${box('うち昇格', t.promo)}${box('白7率', pct(t.w7, t.bonus))}
+    ${box('総獲得', t.med)}${box('1ST平均', t.n ? Math.round(t.med/t.n) : '-')}${box('1BN平均', t.medN ? Math.round(t.med/t.medN) : '-')}${box('枚数入力', t.medN + '/' + t.bonus)}
+    ${box('下位ST継続', t.rounds - t.high)}${box('上位ST継続', t.high)}${box('復活演出', t.rev)}${box('逆転演出', t.gyaku)}
+    </div></div>`;
+
+  const cell = (w, n) => n ? `${w}/${n}<br><small>${pct(w, n)}</small>` : '<small>-</small>';
+  h += `<div class="card"><h2>小役別 当選率（当落入力済みのGのみ）</h2><table>
+    <tr><th>小役</th><th>全体</th><th>性能UPなし</th><th>性能UPあり</th></tr>` +
+    YAKU.map(a => { const r = t.y[a.k];
+      return `<tr><td><span class="dot" style="background:${a.c}"></span>${a.n}</td><td>${cell(r.w, r.n)}</td><td>${cell(r.w0, r.n0)}</td><td>${SYND_FOR[a.k] ? cell(r.w1, r.n1) : '<small>—</small>'}</td></tr>`;
+    }).join('') +
+    `</table><div class="note" style="margin-bottom:0">性能UP＝リプレイはリプレイ性能UP、ベルはベル性能UP、スイカ・チェリー・チャンス目・観測目はレア役性能UPがONの継続。</div></div>`;
+
+  // G数ごとの当選率
+  const rateRow = (label, r, cls = '') => `<tr class="${cls}"><td>${label}</td><td>${r.n}</td><td>${r.w}</td><td><b>${pct(r.w, r.n)}</b></td></tr>`;
+  // タップで小役別の内訳を開くG数の行
+  const gRow = (key, label, r, cls) => {
+    const open = openG.has(kp + key);
+    const ex = r.d ? `<div class="excl">対象外 ${r.d}回（1G目当選済）</div>` : '';
+    let row = `<tr class="${cls} gtap" data-a="gdet" data-k="${kp}${key}"><td><span class="arr">${open ? '▼' : '▶'}</span>${label}${ex}</td><td>${r.n}</td><td>${r.w}</td><td><b>${pct(r.w, r.n)}</b></td></tr>`;
+    if(open){
+      const showEx = r.d > 0;
+      row += `<tr class="gdet"><td colspan="4"><table>
+        <tr><th>小役</th><th>回数</th><th>当選</th><th>当選率</th><th>当選内訳</th>${showEx ? '<th class="exh">対象外</th>' : ''}</tr>` +
+        YAKU.filter(a => r.y[a.k]).map(a => { const x = r.y[a.k];
+          return `<tr><td><span class="dot" style="background:${a.c}"></span>${a.n}</td><td>${x.n}</td><td>${x.w}</td><td>${pct(x.w, x.n)}</td><td><small>${pct(x.w, r.w)}</small></td>${showEx ? `<td class="exc">${x.d || ''}</td>` : ''}</tr>`;
+        }).join('') + `</table></td></tr>`;
+    }
+    return row;
+  };
+  h += `<div class="card"><h2>G数ごとの当選率 <small style="font-weight:400">（行をタップで小役の内訳）</small></h2>
+    <div class="exnote"><b>対象外</b>＝1G目で当選済みのため当落がない2G目。当選率の計算には入れず、引いた小役だけ内訳に記録しています。</div><table>
+    <tr><th>G数</th><th>回数</th><th>当選</th><th>当選率</th></tr>` +
+    gRow('odd', '奇数G（SETの1G目）', t.odd, 'sum') + gRow('even', '偶数G（SETの2G目）', t.even, 'sum') +
+    t.byG.map((r, i) => r ? gRow(String(i), `${i+1}G目 <small>(SET${Math.floor(i/2)+1})</small>`, r, i % 2 ? 'ev' : 'od') : '').join('') +
+    `</table><div class="note" style="margin-bottom:0">当選内訳＝そのG数の当選のうち、その小役で当選した割合。</div></div>`;
+
+  // 同じ継続内で当選した後の当選率
+  const pl = ['当選前（初当選まで）', '1回当選した後', '2回当選した後', '3回以上当選した後'];
+  h += `<div class="card"><h2>同じ継続内の当選回数別 当選率</h2><table>
+    <tr><th>状態</th><th>回数</th><th>当選</th><th>当選率</th></tr>` +
+    t.byPrior.map((r, i) => rateRow(pl[i], r)).join('') +
+    `</table><div class="note" style="margin-bottom:0">同じ継続（例：4set）の中で、それまでに何回当選しているかで分けた、各Gの当選率です。</div></div>`;
+
+  h += `<div class="card"><h2>キャラ別 ボーナス</h2><table>
+    <tr><th>キャラ</th><th>回数</th><th>青7</th><th>白7(昇格)</th><th>平均枚数</th></tr>` +
+    CHARA.map(c => { const r = t.ch[c.k];
+      return `<tr><td><span class="dot" style="background:${c.c}"></span>${c.n}</td><td>${r.n}</td><td>${r.b7}</td><td>${r.w7}${r.promo?`<small>(${r.promo})</small>`:''}</td><td>${r.medN ? Math.round(r.med/r.medN) : '-'}</td></tr>`;
+    }).join('') + `</table></div>`;
+
+  return h;
+}
+
+// ST一覧（aid があれば過去履歴の読み取り専用表示）
+function stListHTML(H, kp, aid){
+  let h = '';
+  [...H].sort((a, b) => b.no - a.no).forEach(st => {
+    const s = stSummary(st), hk = kp + st.no, open = openHist.has(hk);
+    h += `<div class="card hitem"><button class="hhead" data-a="histToggle" data-k="${hk}">
+      <span class="arr">${open ? '▼' : '▶'}</span><span class="no">ST #${st.no}</span><span class="dt">${st.date || ''}・${st.rounds.length}継続</span>
+      <span class="sum">ボーナス <b>${s.bonus}</b>回<br>獲得 <b>${s.med}</b>枚</span></button>`;
+    if(open){
+      h += `<div class="hbody">`;
+      st.rounds.forEach((rd, r) => {
+        const rs = roundSummary(rd);
+        h += `<div class="hround">継続${r+1}${stypeTag(rd.type)}（${rd.sets.length}SET）${syndTags(rd.synd)}<span>ボーナス${rs.bonus}回・${rs.med}枚</span></div>`;
+        let any = false;
+        rd.sets.forEach((set, si) => set.g.forEach((g, gi) => {
+          any = true;
+          const cc = charaOf(set.chara), y = yakuOf(g.yaku);
+          let right = `<span class="rk ${g.res==='○'?'o':g.res==='×'?'x':''}">${g.res}</span>`;
+          if(g.res === '○'){
+            const t2 = eff(g.bonus), m = medalsOf(g.bonus);
+            right += `${g.bonus.rev?'<span class="ftag rev">復活</span>':''}${g.bonus.gyaku?'<span class="ftag gyaku">逆転</span>':''}<span class="bt ${t2==='白7'?'w':'b'}">${t2}${g.bonus.promo?'↑':''}</span> ${m!==null ? m + '枚' : ''}<small style="color:var(--muted)">(${trigList(g.bonus, set.chara).map(k => yakuOf(k).n).join('-')})</small>`;
+          }
+          h += `<div class="gl"><span class="gn">${si*2+gi+1}G</span>
+            <span style="color:${cc ? cc.c : 'var(--muted)'};font-size:11px">${cc ? cc.s : '-'}</span>
+            <span>${y ? `<span class="dot" style="background:${y.c}"></span>${y.n}` : '<span style="color:var(--muted)">小役なし</span>'}</span>
+            <span>${right}</span></div>`;
+        }));
+        if(!any) h += `<div class="note" style="margin:4px 0">入力されたGはありません</div>`;
+        h += aid ? copyBtn(r, 'arch', st.no, aid) : copyBtn(r, 'hist', st.no);
+      });
+      if(!aid) h += `<div class="hbtns"><button class="btn sm" data-a="histEdit" data-n="${st.no}">ST当選小役で編集</button>
+        <button class="btn sm danger" data-a="histDel" data-n="${st.no}">削除</button></div>`;
+      h += `</div>`;
+    }
+    h += `</div>`;
+  });
+  return h;
+}
+
+function renderArch(){
+  const A = S.archive || [];
+  if(!A.length) return `<div class="empty">過去履歴はまだありません。<br>「履歴」タブの「新規ゲーム開始」で<br>今の履歴がここに保存されます。</div>`;
+  let h = '';
+  [...A].sort((a, b) => b.id - a.id).forEach(ss => {
+    const t = stats(ss.history), open = openArch.has(ss.id);
+    const endTot = ENDS.reduce((a, e) => a + (ss.ends[e.k] || 0), 0);
+    let best = null;
+    ENDS.forEach(e => { if((ss.ends[e.k] || 0) > 0 && e.lv > 0 && (!best || e.lv > best.lv)) best = e; });
+    h += `<div class="card hitem arch"><button class="hhead" data-a="archToggle" data-k="${ss.id}">
+      <span class="arr">${open ? '▼' : '▶'}</span>
+      <span><span class="no" style="font-size:14px">${ss.date}</span><br><span class="dt">${ss.memo ? escapeHTML(ss.memo) : 'メモなし'}</span></span>
+      <span class="sum">ST ${t.n}回・BN <b>${t.bonus}</b>回<br>獲得 <b>${t.med}</b>枚${best ? `<br><span class="eh l${best.lv}" style="font-size:10px">${best.h}</span>` : ''}</span></button>`;
+    if(open){
+      h += `<div class="hbody">
+        <div class="row" style="margin-bottom:8px"><span class="lbl">メモ</span><input class="memo" type="text" placeholder="店名・台番号など" value="${escapeHTML(ss.memo || '')}" data-i="memo" data-aid="${ss.id}"></div>`;
+      if(endTot){
+        h += `<div class="hround">終了画面（${endTot}回）</div><div class="aends">` +
+          ENDS.filter(e => ss.ends[e.k]).map(e => `<span>${e.n} <b>${ss.ends[e.k]}</b><small class="eh l${e.lv} ${e.c || ''}">${e.h}</small></span>`).join('') + `</div>`;
+      }
+      h += ss.history.length ? statsHTML(ss.history, 'a' + ss.id + '-') + `<h2>ST一覧</h2>` + stListHTML(ss.history, 'a' + ss.id + '-', ss.id)
+                             : `<div class="note">STの履歴はありません</div>`;
+      h += `<div class="actions"><button class="btn sm danger" data-a="archDel" data-k="${ss.id}">この過去履歴を削除</button></div></div>`;
+    }
+    h += `</div>`;
+  });
+  return h;
+}
+
+function renderEnds(){
+  const tot = ENDS.reduce((a, e) => a + (S.ends[e.k] || 0), 0);
+  let best = null;
+  ENDS.forEach(e => { if((S.ends[e.k] || 0) > 0 && e.lv > 0 && (!best || e.lv > best.lv)) best = e; });
+  let h = `<div class="card best">最高示唆<b class="${best ? 'eh l' + best.lv : ''}" style="font-size:18px">${best ? best.h : 'なし'}</b>
+    ${best ? `<small style="color:var(--muted)">${best.n}</small>` : ''}</div>`;
+  h += `<div class="card" style="padding:4px 10px">` + ENDS.map(e => {
+    const c = S.ends[e.k] || 0;
+    return `<div class="erow"><div><div class="en">${e.n}</div><div class="eh l${e.lv} ${e.c || ''}">${e.h}</div></div>
+      <div class="ec">${c}</div><div class="ep">${tot ? pct(c, tot) : ''}</div>
+      <div class="pm"><button data-a="endDec" data-k="${e.k}">−</button><button class="plus" data-a="endInc" data-k="${e.k}">＋</button></div></div>`;
+  }).join('') + `</div>`;
+  h += `<div class="actions"><button class="btn ghost" data-a="endReset">終了画面カウントをリセット</button></div>
+`;
+  return h;
+}
+
+/* ---------- actions ---------- */
+function gAt(el){
+  const r = +el.dataset.r, si = +el.dataset.s, gi = +el.dataset.g;
+  const set = S.cur.rounds[r].sets[si];
+  return {set, gi, g:set.g[gi]};
+}
+function scrollToActive(){
+  const el = document.getElementById('activeRound');
+  if(el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 8);
+}
+
+/* ブラウザ標準のconfirm/alertは環境によってブロックされるため、アプリ内で表示する */
+let confirmed = null;
+function need(msg, b, okLabel = 'OK', danger = false){
+  if(confirmed === b){ confirmed = null; return true; }
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<div class="box"><div class="msg"></div><div class="btns">
+    <button class="btn ghost" data-m="no">キャンセル</button><button class="btn ${danger ? 'danger' : 'primary'}" data-m="ok"></button></div></div>`;
+  m.querySelector('.msg').textContent = msg;
+  m.querySelector('[data-m=ok]').textContent = okLabel;
+  m.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-m]');
+    if(!t && ev.target !== m) return;
+    ev.stopPropagation();
+    m.remove();
+    if(t && t.dataset.m === 'ok'){ confirmed = b; act(b); }
+  });
+  document.body.appendChild(m);
+  return false;
+}
+function toast(msg, long = false){
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast' + (long ? ' long' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), long ? 3000 : 1800);
+}
+function copyFallback(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta); ta.focus(); ta.setSelectionRange(0, text.length);
+  let ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+  ta.remove(); return ok;
+}
+function showCopyText(text){   // どうしてもコピーできない環境では、選択できる形で表示
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box"><div class="msg">自動コピーできませんでした。\n長押しで選択してコピーしてください。</div>
+    <textarea readonly></textarea><div class="btns" style="grid-template-columns:1fr"><button class="btn primary" data-m="close">閉じる</button></div></div>`;
+  m.querySelector('textarea').value = text;
+  m.addEventListener('click', ev => { if(ev.target === m || ev.target.closest('[data-m]')){ ev.stopPropagation(); m.remove(); } });
+  document.body.appendChild(m);
+  const ta = m.querySelector('textarea'); ta.focus(); ta.select();
+}
+function copyText(text){
+  const done = () => toast('コピーしました：' + text, true);
+  const fail = () => { if(copyFallback(text)) done(); else showCopyText(text); };
+  try{
+    if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  }catch(e){ fail(); }
+}
+
+document.addEventListener('click', e => {
+  if(e.target.closest('.modal')) return;
+  const b = e.target.closest('[data-a]'); if(b) act(b);
+});
+
+function act(b){
+  const a = b.dataset.a, k = b.dataset.k;
+  switch(a){
+    case 'tab': S.tab = k; save(); render(); window.scrollTo(0, 0); return;
+
+    case 'roundAdd': {
+      S.cur.rounds.push(newRound(active().type)); openRounds.clear();
+      save(); render(); scrollToActive(); toast(`継続${S.cur.rounds.length}回目を開始`); return;
+    }
+    case 'roundDel': {
+      if(S.cur.rounds.length <= 1) return;
+      const n = S.cur.rounds.length;
+      if(roundHasData(active()) && !need(`継続${n}には入力があります。\n削除して継続${n-1}に戻しますか？`, b, '削除', true)) return;
+      S.cur.rounds.pop(); openRounds.delete(S.cur.rounds.length - 1);
+      break;
+    }
+    case 'roundToggle': { const r = +b.dataset.r; openRounds.has(r) ? openRounds.delete(r) : openRounds.add(r); break; }
+    case 'synd': { const ar = active(); ar.synd[k] = !ar.synd[k]; break; }
+    case 'stype': active().type = k; break;
+    case 'copy': {
+      const r = +b.dataset.r;
+      const src = b.dataset.src;
+      const H = src === 'hist' ? S.history : src === 'arch' ? ((S.archive.find(x => x.id === +b.dataset.aid) || {}).history || []) : null;
+      const st = H ? H.find(x => x.no === +b.dataset.n) : S.cur;
+      if(st && st.rounds[r]) copyText(roundLine(st.rounds[r]));
+      return;
+    }
+    case 'flag': { const {g} = gAt(b); g.bonus[k] = !g.bonus[k]; break; }
+    case 'setAdd': active().sets.push(newSet()); break;
+    case 'setDel': {
+      const sets = active().sets;
+      if(sets.length <= 1) return;
+      if(setHasData(sets[sets.length - 1]) && !need(`SET ${sets.length} には入力があります。\n削除しますか？`, b, '削除', true)) return;
+      sets.pop(); break;
+    }
+
+    case 'chara': { const set = S.cur.rounds[+b.dataset.r].sets[+b.dataset.s]; set.chara = set.chara === k ? null : k; break; }
+    case 'yaku': { const {g} = gAt(b); g.yaku = g.yaku === k ? null : k; break; }
+    case 'res': {
+      const {set, gi, g} = gAt(b);
+      if(gi === 1 && set.g[0].res === '○') return;
+      g.res = k;
+      if(k === '○' && !g.bonus.type) g.bonus.type = '青7';
+      if(gi === 0 && k === '○') set.g[1].res = '-';   // 1G目当選→2G目の当選はなし
+      break;
+    }
+    case 'btype': { const {g} = gAt(b); g.bonus.type = k; g.bonus.promo = false; break; }
+    case 'promo': { const {g} = gAt(b); g.bonus.promo = !g.bonus.promo; g.bonus.type = '青7'; break; }
+
+    case 'saveST': {
+      if(!stHasData(S.cur)){ toast('まだ何も入力されていません'); return; }
+      const s = stSummary(S.cur);
+      if(!need(`ST #${S.cur.no || S.stNo} を履歴に保存します\n（${S.cur.rounds.length}継続・ボーナス${s.bonus}回・${s.med}枚）`, b, '保存')) return;
+      const st = clone(S.cur);
+      if(!st.no){ st.no = S.stNo; S.stNo++; }
+      const d = new Date();
+      st.date = st.date || `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+      S.history.push(st);
+      S.cur = newST(); openRounds.clear();
+      window.scrollTo(0, 0); toast(`ST #${st.no} を保存しました`);
+      break;
+    }
+    case 'clearST':
+      if(!stHasData(S.cur) || !need('入力中のST（全継続）をクリアしますか？', b, 'クリア', true)) return;
+      S.cur = Object.assign(newST(), {no:S.cur.no, date:S.cur.date}); openRounds.clear(); break;
+
+    case 'gdet': openG.has(k) ? openG.delete(k) : openG.add(k); break;
+    case 'histToggle': openHist.has(k) ? openHist.delete(k) : openHist.add(k); break;
+    case 'histDel': {
+      const n = +b.dataset.n;
+      if(!need(`ST #${n} を削除しますか？`, b, '削除', true)) return;
+      S.history = S.history.filter(x => x.no !== n); break;
+    }
+    case 'histEdit': {
+      const n = +b.dataset.n;
+      if(stHasData(S.cur) && !need(`入力中のSTは破棄されます。\nST #${n} を編集に戻しますか？`, b, '編集に戻す', true)) return;
+      const st = S.history.find(x => x.no === n);
+      S.history = S.history.filter(x => x.no !== n);
+      S.cur = st; S.tab = 'st'; openHist.delete('h' + n); openRounds.clear();
+      save(); render(); window.scrollTo(0, 0); return;
+    }
+    case 'newGame': {
+      const endTot = ENDS.reduce((a, e) => a + (S.ends[e.k] || 0), 0);
+      if(!S.history.length && !stHasData(S.cur) && !endTot){ toast('保存するデータがありません'); return; }
+      const nST = S.history.length + (stHasData(S.cur) ? 1 : 0);
+      if(!need(`今の履歴（ST ${nST}件${stHasData(S.cur) ? '・入力中のSTを含む' : ''}）と終了画面（${endTot}回）を「過去履歴」に保存して、新しいゲームを始めますか？`, b, '新規ゲーム開始')) return;
+      const d = new Date(), ds = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+      const hist = clone(S.history);
+      if(stHasData(S.cur)){
+        const st = clone(S.cur);
+        if(!st.no){ st.no = S.stNo; }
+        st.date = st.date || `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+        hist.push(st);
+      }
+      S.archive = S.archive || [];
+      S.archive.push({id:Date.now(), date:ds, memo:'', history:hist, ends:clone(S.ends)});
+      S.cur = newST(); S.history = []; S.ends = {}; S.stNo = 1; S.tab = 'st';
+      openRounds.clear(); openHist.clear();
+      save(); render(); window.scrollTo(0, 0); toast('過去履歴に保存して、新しいゲームを開始しました');
+      return;
+    }
+    case 'archToggle': { const id = +k; openArch.has(id) ? openArch.delete(id) : openArch.add(id); break; }
+    case 'archDel': {
+      if(!need('この過去履歴を削除しますか？\n元に戻せません。', b, '削除', true)) return;
+      S.archive = S.archive.filter(x => x.id !== +k); break;
+    }
+
+    case 'endInc': S.ends[k] = (S.ends[k] || 0) + 1; break;
+    case 'endDec': S.ends[k] = Math.max(0, (S.ends[k] || 0) - 1); break;
+    case 'endReset': if(!need('終了画面のカウントをリセットしますか？', b, 'リセット', true)) return; S.ends = {}; break;
+    default: return;
+  }
+  save(); render();
+}
+
+document.addEventListener('change', e => {
+  const el = e.target, i = el.dataset.i;
+  if(i === 'trig'){
+    const {g} = gAt(el);
+    g.bonus.trig = trigOf(g.bonus).slice(); g.bonus.trig[+el.dataset.t] = el.value;
+    save(); render(); return;
+  }
+  if(i !== 'yaku' && i !== 'res') return;
+  const {set, gi, g} = gAt(el);
+  if(i === 'yaku') g.yaku = el.value || null;
+  else {
+    if(gi === 1 && set.g[0].res === '○') return;
+    g.res = el.value;
+    if(g.res === '○' && !g.bonus.type) g.bonus.type = '青7';
+    if(gi === 0){
+      if(g.res === '○') set.g[1].res = '-';                     // 1G目当選→2G目は自動で「-」
+      else if(set.g[1].res === '-') set.g[1].res = '×';         // 1G目の○を取り消したら2G目は「×」に戻す
+    }
+    if(gi === 1 && g.res === '○' && set.g[0].res === '○') g.res = '-';
+  }
+  save(); render();
+});
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if(el.dataset.i === 'memo'){
+    const ss = S.archive.find(x => x.id === +el.dataset.aid);
+    if(ss){ ss.memo = el.value; save(); }
+    return;
+  }
+  if(el.dataset.i !== 'medals') return;
+  const {g} = gAt(el);
+  g.bonus.medals = el.value.replace(/[^0-9]/g, '');
+  save(); renderHeader();
+});
+
+render();
+
+// オフラインでも使えるように Service Worker を登録（https / localhost のときのみ）
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
